@@ -1,5 +1,8 @@
 # CLAUDE.md — Personal Board of Directors
 
+**Last Updated:** 2026-01-14
+**Implementation Status:** MVP Complete (Ready for First Use)
+
 ## Project Overview
 
 This is a **Personal Board of Directors** application — a decision-support system that simulates a board meeting with AI personas. The user (Chair) submits structured memos, and a panel of AI advisors provides analysis, culminating in an integrated recommendation from the Supreme Strategist.
@@ -10,6 +13,24 @@ This is a **Personal Board of Directors** application — a decision-support sys
 - **6 AI Personas** act as your board: Supreme Strategist, Board Secretary, Operator, Finance Brain, Craft Expert, and Contrarian.
 - **Every session** follows: Memo → Secretary Processing → Board Review → Strategist Synthesis → Decision Log.
 
+### Quick Start
+
+```bash
+# 1. Create data directory and environment file
+mkdir -p data
+cp .env.example .env
+# Edit .env with your OPENAI_API_KEY
+
+# 2. Install and initialize
+npm install
+npm run db:init
+
+# 3. Run
+npm run dev
+
+# 4. Open browser to http://localhost:3000
+```
+
 ---
 
 ## Architecture
@@ -18,20 +39,22 @@ This is a **Personal Board of Directors** application — a decision-support sys
 ┌─────────────────────────────────────────────────────────────┐
 │                     LOCAL HTML FRONTEND                      │
 │  (Static HTML + CSS + Vanilla JS)                           │
-│  - board-memo.html (input form)                             │
+│  - index.html (dashboard)                                   │
+│  - new-memo.html (input form)                               │
 │  - session-view.html (responses + synthesis)                │
 │  - decision-log.html (history + search)                     │
-│  - dashboard.html (overview)                                │
+│  - personas.html (persona library)                          │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                     LOCAL API SERVER                         │
-│  (Node/Express or Python/FastAPI)                           │
+│  (Node.js + Express)                                        │
 │  - /api/sessions (CRUD)                                     │
 │  - /api/sessions/:id/run (orchestration)                    │
 │  - /api/decisions (log + search)                            │
 │  - /api/personas (manage)                                   │
+│  - /api/health (status check)                               │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -40,7 +63,7 @@ This is a **Personal Board of Directors** application — a decision-support sys
 │  - OpenAI GPT-5.2 Responses API                             │
 │  - Reasoning effort: none → xhigh                           │
 │  - Structured JSON output enforcement                       │
-│  - Retry + rate limiting + caching                          │
+│  - Retry with exponential backoff                           │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -170,33 +193,36 @@ This is a **Personal Board of Directors** application — a decision-support sys
 ## File Structure
 
 ```
-personal-board/
-├── CLAUDE.md                 # This file
-├── BUILD.md                  # Local setup guide
-├── config/
-│   └── config.example.json   # API keys template (copy to config.json)
-├── frontend/
+PERSONAL-BOARDROOM/
+├── CLAUDE.md                 # This file - AI assistant instructions
+├── BUILD.md                  # Comprehensive setup guide
+├── UPDATES.md                # Repository analysis report
+├── README.md                 # Quick start guide
+├── .env.example              # Environment template (copy to .env)
+├── .gitignore                # Git ignore rules
+├── package.json              # Node.js dependencies
+├── Board Room.command        # macOS startup script
+│
+├── frontend/                 # Static HTML/CSS/JS frontend
 │   ├── index.html            # Dashboard
 │   ├── new-memo.html         # Board memo input form
 │   ├── session-view.html     # View responses + synthesis
 │   ├── decision-log.html     # History + search
 │   ├── personas.html         # Persona library
-│   ├── settings.html         # Configuration
 │   ├── css/
-│   │   └── styles.css
+│   │   └── styles.css        # Dark theme styles
 │   └── js/
-│       ├── api.js            # API client
-│       ├── memo-form.js      # Form handling
-│       └── session.js        # Session view logic
-├── server/
-│   ├── index.js              # Express entry point (or main.py for FastAPI)
+│       └── api.js            # API client
+│
+├── server/                   # Express.js backend
+│   ├── index.js              # Express entry point
 │   ├── routes/
-│   │   ├── sessions.js
-│   │   ├── decisions.js
-│   │   └── personas.js
+│   │   ├── sessions.js       # Session CRUD + run meeting
+│   │   ├── decisions.js      # Decision log + retrospectives
+│   │   └── personas.js       # Persona management
 │   ├── services/
-│   │   ├── orchestrator.js   # Run the board meeting
-│   │   └── llm-client.js     # LLM adapter interface
+│   │   ├── orchestrator.js   # Board meeting workflow
+│   │   └── llm-client.js     # GPT-5.2 Responses API client
 │   ├── prompts/
 │   │   ├── secretary.txt
 │   │   ├── operator.txt
@@ -205,11 +231,11 @@ personal-board/
 │   │   ├── contrarian.txt
 │   │   └── strategist.txt
 │   └── db/
-│       ├── schema.sql
+│       ├── schema.sql        # Database schema
 │       └── db.js             # SQLite wrapper
-├── data/
-│   └── board.db              # SQLite database (gitignored)
-└── package.json              # (or requirements.txt)
+│
+└── data/                     # Created on setup (gitignored)
+    └── board.db              # SQLite database
 ```
 
 ---
@@ -283,44 +309,52 @@ Every finalized decision should capture:
 
 ## Milestones
 
-1. **Foundations** — Finalize personas + schemas, memo templates, session/storage model
-2. **MVP Board Meeting** — New Memo page, /run orchestration, Session View
-3. **Decision Log** — Finalization flow, action list, searchable history
-4. **Quality Controls** — Prompt tests, hallucination controls, cost controls
-5. **Personalization** — Persona tuning UI, Chair Profile (principles, risk tolerance)
+1. **Foundations** — Finalize personas + schemas, memo templates, session/storage model ✅
+2. **MVP Board Meeting** — New Memo page, /run orchestration, Session View ✅
+3. **Decision Log** — Finalization flow, action list, searchable history ✅ (partial: actions UI pending)
+4. **Quality Controls** — Prompt tests, hallucination controls, cost controls (pending)
+5. **Personalization** — Persona tuning UI, Chair Profile (principles, risk tolerance) (pending)
 
 ---
 
 ## Useful Commands
 
 ```bash
-# Start the server (Node)
+# Start development server (with auto-reload)
 npm run dev
 
-# Start the server (Python)
-uvicorn server.main:app --reload
+# Start production server
+npm start
 
 # Initialize database
 npm run db:init
 
-# Run prompt tests
-npm run test:prompts
+# Reset database (delete and recreate)
+npm run db:reset
 
-# Open frontend (just open the HTML file in browser)
-open frontend/index.html
+# Open frontend in browser (server must be running)
+open http://localhost:3000
+# or: open frontend/index.html (for file-based access)
 ```
 
 ---
 
 ## Environment Variables
 
-```
-OPENAI_API_KEY=sk-...              # Your OpenAI API key
-LLM_MODEL=gpt-5.2                  # Model to use (gpt-5.2, gpt-5.2-pro)
+Copy `.env.example` to `.env` and configure:
+
+```bash
+# Required
+OPENAI_API_KEY=sk-...              # Your OpenAI API key (required)
+
+# Optional (defaults shown)
+LLM_MODEL=gpt-5.2                  # Model: gpt-5.2, gpt-5.2-pro
 LLM_REASONING_EFFORT=medium        # none, minimal, low, medium, high, xhigh
 LLM_VERBOSITY=medium               # low, medium, high
-DB_PATH=./data/board.db            # SQLite path
+LLM_MAX_TOKENS=4096                # Max output tokens
+DB_PATH=./data/board.db            # SQLite database path
 PORT=3000                          # Server port
+CORS_ORIGIN=*                      # CORS origin setting
 ```
 
 ---
@@ -364,3 +398,63 @@ When helping with this project:
 3. **The Chair is always the owner.** All actions are assigned to "Chair" — this is a solo tool.
 4. **Prefer reversible decisions.** The Strategist should flag when decisions are one-way doors.
 5. **Keep it concise.** This is a busy executive tool, not a verbose report generator.
+
+---
+
+## Implementation Status
+
+### Completed Features
+
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Express server | Done | With CORS, static file serving |
+| SQLite database | Done | Full schema with 7 tables |
+| Session management | Done | Create, read, list, filter |
+| Memo handling | Done | Save memo to session |
+| Board meeting orchestration | Done | 3-phase: Secretary → Board → Strategist |
+| LLM client (GPT-5.2) | Done | Reasoning effort, JSON schemas |
+| Decision finalization | Done | Save decision from strategist synthesis |
+| Frontend pages | Done | Dashboard, New Memo, Session View, Decision Log, Personas |
+
+### Known Issues
+
+| Issue | Location | Priority |
+|-------|----------|----------|
+| Secretary response not saved to DB | `orchestrator.js:126` | Medium |
+| Dashboard actions always shows "No open actions" | `index.html:64` | Low |
+| No test suite implemented | N/A | Medium |
+
+### Unimplemented Features
+
+| Feature | Notes |
+|---------|-------|
+| Settings page | Was planned but not built |
+| Actions management routes | DB table exists, no dedicated API |
+| Tags management routes | DB table exists, no dedicated API |
+| Retrospective UI | PATCH endpoint exists, no UI |
+| Export (PDF/Markdown) | Mentioned in roadmap |
+| Prompt tests | Script referenced but not implemented |
+
+---
+
+## API Quick Reference
+
+### Sessions
+- `POST /api/sessions` — Create session
+- `GET /api/sessions` — List sessions
+- `GET /api/sessions/:id` — Get full session details
+- `POST /api/sessions/:id/memo` — Save memo
+- `POST /api/sessions/:id/run` — Run board meeting
+- `POST /api/sessions/:id/decision` — Finalize decision
+
+### Decisions
+- `GET /api/decisions` — List decisions (supports `?q=search`)
+- `PATCH /api/decisions/:id` — Update outcome/retrospective
+
+### Personas
+- `GET /api/personas` — List active personas
+- `GET /api/personas/:id` — Get persona
+- `PATCH /api/personas/:id` — Update persona
+
+### Health
+- `GET /api/health` — Server status and config
